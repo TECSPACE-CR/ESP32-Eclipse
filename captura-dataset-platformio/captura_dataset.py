@@ -26,7 +26,7 @@ import time
 # ============================================
 # AJUSTA ESTO
 # ============================================
-PUERTO = "COM12"         # Puerto de tu ESP32-S3-CAM
+PUERTO = "COM4"         # Puerto de tu ESP32-S3-CAM
 BAUDRATE = 115200
 CARPETA_SALIDA = "dataset"
 

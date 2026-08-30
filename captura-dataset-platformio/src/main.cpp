@@ -1,24 +1,22 @@
 /*
   CAPTURA DE DATASET POR CABLE USB - GOOUUU ESP32-S3-CAM
   --------------------------------------------------------
-  Toma una foto cuando recibe el comando 's' por Serial y la
-  envia por el mismo cable USB. Un script en Python (que corre
-  en tu compu) la recibe y la guarda como JPEG. No necesita SD
-  ni WiFi - solo el cable USB que ya usas para programar la placa.
+  Version PlatformIO del sketch original (captura_dataset_goouuu_s3cam.ino).
+  Toma una foto cuando recibe el comando 's' por Serial y la envia por el
+  mismo cable USB. El script captura_dataset.py (corre en la PC) la recibe
+  y la guarda como JPEG. No necesita SD ni WiFi, solo el cable USB.
 
   PINOUT: Configurado para GOOUUU ESP32-S3-CAM (mismo pinout que
-  CAMERA_MODEL_ESP32S3_EYE). No deberias necesitar cambiar nada
-  aqui si tu placa es exactamente esa.
+  CAMERA_MODEL_ESP32S3_EYE).
 
   PROTOCOLO usado para enviar la imagen:
     IMG_START\n
     SIZE:<bytes>\n
     <datos JPEG crudos, exactamente <bytes> bytes>
     IMG_END\n
-
-  El script de Python (captura_dataset.py) sabe leer este formato.
 */
 
+#include <Arduino.h>
 #include "esp_camera.h"
 
 // ================================================
@@ -57,8 +55,8 @@ bool initCamera() {
   config.pin_pclk = PCLK_GPIO_NUM;
   config.pin_vsync = VSYNC_GPIO_NUM;
   config.pin_href = HREF_GPIO_NUM;
-  config.pin_sscb_sda = SIOD_GPIO_NUM;
-  config.pin_sscb_scl = SIOC_GPIO_NUM;
+  config.pin_sccb_sda = SIOD_GPIO_NUM;
+  config.pin_sccb_scl = SIOC_GPIO_NUM;
   config.pin_pwdn = PWDN_GPIO_NUM;
   config.pin_reset = RESET_GPIO_NUM;
   config.xclk_freq_hz = 20000000;
@@ -66,9 +64,8 @@ bool initCamera() {
   config.grab_mode = CAMERA_GRAB_WHEN_EMPTY; // clave: evita captura continua que desborda el buffer
 
   // QVGA (320x240) por defecto: no depende de PSRAM, asi que
-  // funciona aunque la opcion PSRAM no este habilitada en el
-  // menu Herramientas de Arduino IDE. Es suficiente resolucion
-  // para armar el dataset de FOMO.
+  // funciona aunque la PSRAM no este bien configurada. Es suficiente
+  // resolucion para armar el dataset de FOMO.
   config.fb_count = 1;
   config.fb_location = CAMERA_FB_IN_DRAM;
 
@@ -87,6 +84,7 @@ bool initCamera() {
 
   esp_err_t err = esp_camera_init(&config);
   if (err != ESP_OK) {
+    Serial.printf("esp_camera_init fallo con codigo: 0x%x\n", err);
     return false;
   }
   return true;
@@ -111,7 +109,14 @@ void sendPhotoOverSerial() {
 
 void setup() {
   Serial.begin(115200);
-  while (!Serial) { delay(10); }
+  
+  // ESPERA INDEFINIDAMENTE A QUE ABRAS EL MONITOR
+  while (!Serial) { 
+    delay(10); 
+  }
+  
+  // AHORA SEGURO QUE EL MONITOR ESTÁ ABIERTO
+  Serial.println("Monitor conectado, inicializando cámara...");
   delay(500);
 
   if (!initCamera()) {
